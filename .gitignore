@@ -27,6 +27,10 @@ dist/
 # -------------------------------
 .env
 .env.*
+# Non-secret, environment-specific API base URLs — safe to commit (Vite bakes
+# them into the public client bundle anyway). Keep these tracked.
+!.env.development
+!.env.production
 
 # -------------------------------
 # 🧾 로그파일

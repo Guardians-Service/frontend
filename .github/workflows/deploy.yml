@@ -1,0 +1,60 @@
+name: Deploy Frontend (Cloudflare Pages)
+
+# Deploys the Vite SPA to Cloudflare Pages.
+#   - push to `main` -> production deploy   (도메인.com)
+#   - push to `dev`  -> dev branch deploy    (dev.도메인.com, IP-restricted via Cloudflare Access)
+# feat/* branches never trigger a deploy.
+on:
+  push:
+    branches:
+      - main
+      - dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    defaults:
+      run:
+        working-directory: guardians
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: guardians/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        # Vite bakes env vars into the bundle at BUILD time, so VITE_API_BASE_URL
+        # must be set before `npm run build` runs. A real process env var takes
+        # priority over the committed .env.production file in Vite, so this line
+        # is what actually selects the API origin per branch:
+        #   main -> prod API, dev -> dev API.
+        env:
+          VITE_API_BASE_URL: ${{ github.ref_name == 'main' && 'https://api.도메인.com' || 'https://dev-api.도메인.com' }}
+        run: npm run build
+
+      - name: Deploy to Cloudflare Pages
+        # Uses cloudflare/wrangler-action (the current recommended tool):
+        # cloudflare/pages-action was deprecated in 2024 in favor of
+        # `wrangler pages deploy`. Deploy target branch = the git branch, so
+        # `main` becomes the Pages production deploy and `dev` a branch deploy.
+        # The custom-domain -> branch mapping (도메인.com -> production,
+        # dev.도메인.com -> `dev` branch) is configured in Cloudflare / Terraform,
+        # NOT in this workflow. `guardians-frontend` below is the Cloudflare Pages
+        # project name — change it to match the actual project.
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: guardians
+          command: pages deploy dist --project-name=guardians-frontend --branch=${{ github.ref_name }}
