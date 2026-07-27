@@ -1,5 +1,7 @@
 ## 🎨 Frontend Project Overview
 
+> ⚠️ 배포/인프라는 클라우드 온리로 재설계 중입니다. 목표 아키텍처는 `Guardians-Infra` 저장소의 `AGENTS.md` ("Target Architecture — Cloud-Only Cost Optimization" 섹션)를 참고하세요.
+
 ### 📦 Tech Stack
 
 | 카테고리 | 기술 |
@@ -26,8 +28,9 @@
 
 - Vite 기반 초고속 개발 환경
 - ESLint + Prettier로 코드 컨벤션 통일
-- Netlify / Vercel / S3 배포 고려
-- GitHub Actions 통한 CI/CD 설정 가능
+- **Cloudflare Pages** 정적 호스팅 + CDN (배포 대상)
+- **GitHub Actions** 기반 CI/CD (빌드 → Cloudflare Pages 배포)
+- API 요청은 백엔드가 별도 origin(`api.도메인.com`)으로 분리되므로, API base URL을 상대경로(`/api`)가 아닌 절대 URL로 설정
 
 ---
 
