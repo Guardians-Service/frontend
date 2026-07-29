@@ -7,6 +7,7 @@ import WargameUserStatusCard from "./WargameUserStatusCard";
 import {AiOutlineInfoCircle} from "react-icons/ai";
 import { IoIosArrowDown } from "react-icons/io";
 import { IoCopyOutline } from "react-icons/io5";
+import { useCountdown } from "../../hooks/useCountdown";
 
 
 axios.defaults.withCredentials = true;
@@ -83,10 +84,15 @@ function WargameDetailPage() {
         accessUrl?: string
     }>(null);
     const [podStatus, setPodStatus] = useState<string>("");
+    const [wargameExpiresAt, setWargameExpiresAt] = useState<string | null>(null);
     const [kaliUrl, setKaliUrl] = useState<string | null>(null);
     const [kaliStatus, setKaliStatus] = useState<string>("Not Found");
+    const [kaliExpiresAt, setKaliExpiresAt] = useState<string | null>(null);
+    const [kaliInternalTarget, setKaliInternalTarget] = useState<string | null>(null);
     const [isStartingKali, setIsStartingKali] = useState(false);
     const [isStoppingKali, setIsStoppingKali] = useState(false);
+    const [isExtendingPod, setIsExtendingPod] = useState(false);
+    const [isExtendingKali, setIsExtendingKali] = useState(false);
     const [showWargameTooltip, setShowWargameTooltip] = useState(false);
     const [showKaliTooltip, setShowKaliTooltip] = useState(false);
     const [isKaliGuideOpen, setIsKaliGuideOpen] = useState(false);
@@ -108,12 +114,19 @@ function WargameDetailPage() {
     };
     const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
+    const wargameCountdown = useCountdown(isPodRunning ? wargameExpiresAt : null);
+    const kaliCountdown = useCountdown(
+        kaliStatus === "Running" || kaliStatus === "Pending" ? kaliExpiresAt : null
+    );
+
     useEffect(() => {
         const interval = setInterval(() => {
             axios.get(`${API_BASE}/api/wargames/kali/status`)
                 .then((res) => {
                     setKaliStatus(res.data.result.data.status);
                     setKaliUrl(res.data.result.data.url);
+                    setKaliExpiresAt(res.data.result.data.expiresAt ?? null);
+                    setKaliInternalTarget(res.data.result.data.internalTarget ?? null);
                 })
                 .catch((err) => {
                     console.error("칼리 상태 조회 실패", err);
@@ -128,8 +141,15 @@ function WargameDetailPage() {
             const res = await axios.post(`${API_BASE}/api/wargames/kali/start`);
             setKaliUrl(res.data.result.data.url);
             setKaliStatus("Pending");
-        } catch {
-            alert("로그인이 필요합니다.");
+            setKaliExpiresAt(res.data.result.data.expiresAt ?? null);
+            setKaliInternalTarget(res.data.result.data.internalTarget ?? null);
+        } catch (err: unknown) {
+            if (axios.isAxiosError(err)) {
+                const errorMsg = err.response?.data?.message || "로그인이 필요합니다.";
+                alert(errorMsg);
+            } else {
+                alert("로그인이 필요합니다.");
+            }
         } finally {
             setIsStartingKali(false);
         }
@@ -141,10 +161,29 @@ function WargameDetailPage() {
             await axios.delete(`${API_BASE}/api/wargames/kali/stop`);
             setKaliUrl(null);
             setKaliStatus("Not Found");
+            setKaliExpiresAt(null);
+            setKaliInternalTarget(null);
         } catch {
             alert("칼리 인스턴스 종료 실패");
         } finally {
             setIsStoppingKali(false);
+        }
+    };
+
+    const extendKaliPod = async () => {
+        setIsExtendingKali(true);
+        try {
+            const res = await axios.post(`${API_BASE}/api/wargames/kali/extend`);
+            setKaliExpiresAt(res.data.result.data.expiresAt ?? null);
+        } catch (err: unknown) {
+            if (axios.isAxiosError(err)) {
+                const errorMsg = err.response?.data?.message || "연장 실패!";
+                alert(errorMsg);
+            } else {
+                alert("예기치 못한 오류 발생");
+            }
+        } finally {
+            setIsExtendingKali(false);
         }
     };
 
@@ -175,8 +214,11 @@ function WargameDetailPage() {
         const interval = setInterval(() => {
             axios.get(`${API_BASE}/api/wargames/${id}/status`)
                 .then((res) => {
-                    setPodStatus(res.data.result.data.status);
+                    const status = res.data.result.data.status;
+                    setPodStatus(status);
                     setPodUrl(res.data.result.data.url);
+                    setWargameExpiresAt(res.data.result.data.expiresAt ?? null);
+                    setIsPodRunning(status === "Running" || status === "Pending" || status === "Terminating");
                 })
                 .catch((err) => {
                     console.error("파드 상태 불러오기 실패", err);
@@ -290,6 +332,7 @@ function WargameDetailPage() {
             const url = res.data.result.data?.url;
 
             setPodStatus(status);
+            setWargameExpiresAt(res.data.result.data?.expiresAt ?? null);
 
             setIsPodRunning(status === "Running" || status === "Pending" || status === "Terminating");
             if (status === "Not Found") {
@@ -302,6 +345,7 @@ function WargameDetailPage() {
             setIsPodRunning(false);
             setPodUrl(null);
             setPodStatus("Unknown");
+            setWargameExpiresAt(null);
         }
     };
 
@@ -344,14 +388,15 @@ function WargameDetailPage() {
         try {
             const res = await axios.post(`${API_BASE}/api/wargames/${id}/start`);
             setTimeout(() => {
-                const {url} = res.data.result.data;
+                const {url, expiresAt} = res.data.result.data;
                 setPodUrl(url);
+                setWargameExpiresAt(expiresAt ?? null);
                 setIsPodRunning(true);
                 setIsStartingPod(false);
             }, 3000);
         } catch (err: unknown) {
             if (axios.isAxiosError(err)) {
-                const errorMsg = err.response?.data?.result?.message || "파드 생성 실패!";
+                const errorMsg = err.response?.data?.message || "파드 생성 실패!";
                 alert(errorMsg);
             } else {
                 alert("예기치 못한 오류 발생");
@@ -366,10 +411,28 @@ function WargameDetailPage() {
             await axios.delete(`${API_BASE}/api/wargames/${id}/stop`);
             setPodUrl(null);
             setIsPodRunning(false);
+            setWargameExpiresAt(null);
         } catch {
             alert("파드 삭제 실패!");
         } finally {
             setIsStoppingPod(false);
+        }
+    };
+
+    const extendWargamePod = async () => {
+        setIsExtendingPod(true);
+        try {
+            const res = await axios.post(`${API_BASE}/api/wargames/${id}/extend`);
+            setWargameExpiresAt(res.data.result.data.expiresAt ?? null);
+        } catch (err: unknown) {
+            if (axios.isAxiosError(err)) {
+                const errorMsg = err.response?.data?.message || "연장 실패!";
+                alert(errorMsg);
+            } else {
+                alert("예기치 못한 오류 발생");
+            }
+        } finally {
+            setIsExtendingPod(false);
         }
     };
 
@@ -564,7 +627,37 @@ function WargameDetailPage() {
                                 접속 URL: <a href={kaliUrl} target="_blank" rel="noreferrer">{kaliUrl}</a>
                             </p>
                         )}
-                        <p style={{color: "#aaa", marginTop: "0.5rem"}}>상태: {kaliStatus}</p>
+                        {kaliInternalTarget && !isStartingKali && kaliStatus !== "Terminating" && (
+                            <p className={styles["pod-url"]}>
+                                공격 대상: <code>{kaliInternalTarget}</code>
+                            </p>
+                        )}
+                        <p style={{color: "#aaa", marginTop: "0.5rem"}}>
+                            상태: {kaliStatus}
+                            {(kaliStatus === "Running" || kaliStatus === "Pending") && (
+                                <span style={{marginLeft: "0.75rem", color: "#FFA94D", fontWeight: 600}}>
+                                    ⏱ 남은 시간 {kaliCountdown.display}
+                                </span>
+                            )}
+                            {kaliStatus === "Running" && (
+                                <button
+                                    onClick={extendKaliPod}
+                                    disabled={isExtendingKali}
+                                    style={{
+                                        marginLeft: "0.75rem",
+                                        fontSize: "0.8rem",
+                                        padding: "0.15rem 0.5rem",
+                                        borderRadius: "999px",
+                                        border: "1px solid #FFA94D",
+                                        background: "#fff",
+                                        color: "#FFA94D",
+                                        cursor: isExtendingKali ? "default" : "pointer"
+                                    }}
+                                >
+                                    {isExtendingKali ? "연장 중..." : "10분 연장"}
+                                </button>
+                            )}
+                        </p>
                     </div>
 
                     <div style={{display: "flex", alignItems: "center", gap: "0.5rem", position: "relative"}}>
@@ -633,6 +726,29 @@ function WargameDetailPage() {
                         )}
                         <p style={{color: "#aaa", marginTop: "0.5rem"}}>
                             상태: {podStatus === "Not Found" ? "Stopped" : podStatus}
+                            {isPodRunning && podStatus !== "Terminating" && (
+                                <span style={{marginLeft: "0.75rem", color: "#FFA94D", fontWeight: 600}}>
+                                    ⏱ 남은 시간 {wargameCountdown.display}
+                                </span>
+                            )}
+                            {isPodRunning && podStatus === "Running" && (
+                                <button
+                                    onClick={extendWargamePod}
+                                    disabled={isExtendingPod}
+                                    style={{
+                                        marginLeft: "0.75rem",
+                                        fontSize: "0.8rem",
+                                        padding: "0.15rem 0.5rem",
+                                        borderRadius: "999px",
+                                        border: "1px solid #FFA94D",
+                                        background: "#fff",
+                                        color: "#FFA94D",
+                                        cursor: isExtendingPod ? "default" : "pointer"
+                                    }}
+                                >
+                                    {isExtendingPod ? "연장 중..." : "10분 연장"}
+                                </button>
+                            )}
                         </p>
                     </div>
 
