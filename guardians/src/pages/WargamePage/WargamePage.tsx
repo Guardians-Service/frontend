@@ -7,6 +7,7 @@ import WargameTable from "./WargameTable";
 import ProfileCard from "./ProfileCard";
 import PopularWargameList from "./PopularWargameList";
 import TopLikedWargameSlider from "./TopLikedWargameSlider";
+import { getCategoryLabel } from "./categoryLabels";
 
 // --- 인터페이스 정의 ---
 interface Challenge {
@@ -46,36 +47,19 @@ const ChevronIcon = ({ isExpanded }: { isExpanded: boolean }) => (
 
 
 // --- 카테고리 데이터 및 설명 컴포넌트 ---
-const categoryDescriptions = [
-    {
-        label: "웹",
-        description: "웹 애플리케이션의 취약점을 찾아 공격하는 유형입니다. (예: SQL Injection, XSS)"
-    },
-    {
-        label: "암호",
-        description: "암호화된 텍스트나 암호 시스템의 약점을 분석하여 원본 메시지를 찾아내는 유형입니다."
-    },
-    {
-        label: "포렌식",
-        description: "주어진 파일이나 디스크 이미지, 메모리 덤프 등에서 숨겨진 정보나 단서를 찾는 유형입니다."
-    },
-    {
-        label: "브루트포스",
-        description: "가능한 모든 경우의 수를 무차별적으로 대입하여 암호나 키를 알아내는 공격 기법입니다."
-    },
-    {
-        label: "소스리크",
-        description: "유출된 소스코드를 분석하여 숨겨진 취약점이나 중요한 정보를 찾아내는 유형입니다."
-    }
-];
+type CategoryInfo = {
+    id: number;
+    name: string;
+    description: string;
+};
 
-const CategoryDescriptions = () => {
+const CategoryDescriptions = ({ categories }: { categories: CategoryInfo[] }) => {
     return (
         <div style={{ marginTop: '1rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
-                {categoryDescriptions.map((cat, index) => (
-                    <div key={index} style={{ backgroundColor: '#f9f9f9', border: '1px solid #eee', borderRadius: '12px', padding: '1rem' }}>
-                        <h5 style={{ margin: '0 0 0.5rem 0', fontSize: '1rem', color: '#333' }}>{cat.label}</h5>
+                {categories.map((cat) => (
+                    <div key={cat.id} style={{ backgroundColor: '#f9f9f9', border: '1px solid #eee', borderRadius: '12px', padding: '1rem' }}>
+                        <h5 style={{ margin: '0 0 0.5rem 0', fontSize: '1rem', color: '#333' }}>{getCategoryLabel(cat.name)}</h5>
                         <p style={{ margin: 0, fontSize: '0.85rem', color: '#666', lineHeight: '1.4' }}>{cat.description}</p>
                     </div>
                 ))}
@@ -96,6 +80,7 @@ function WargamePage() {
     });
     const [searchKeyword, setSearchKeyword] = useState<string>("");
     const [showCategoryDesc, setShowCategoryDesc] = useState(false);
+    const [categories, setCategories] = useState<CategoryInfo[]>([]);
 
     useEffect(() => {
         axios.get(`${API_BASE}/api/wargames`, { withCredentials: true })
@@ -104,6 +89,14 @@ function WargamePage() {
             })
             .catch((err) => {
                 console.error("워게임 목록 불러오기 실패:", err);
+            });
+
+        axios.get(`${API_BASE}/api/wargames/categories`, { withCredentials: true })
+            .then((res) => {
+                setCategories(res.data.result.data || []);
+            })
+            .catch((err) => {
+                console.error("카테고리 목록 불러오기 실패:", err);
             });
     }, []);
 
@@ -206,7 +199,7 @@ function WargamePage() {
                             transition: 'max-height 0.4s ease-in-out'
                         }}>
                             <div style={{ padding: '0 1rem' }}>
-                                <CategoryDescriptions />
+                                <CategoryDescriptions categories={categories} />
                             </div>
                         </div>
                     </div>

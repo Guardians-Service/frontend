@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import axios from "axios";
 import Select, {
     components,
     ValueContainerProps,
@@ -8,6 +9,7 @@ import Select, {
 } from "react-select";
 import styles from "./FilterBar.module.css";
 import resetIcon from "../../assets/reset.png";
+import { getCategoryLabel } from "./categoryLabels";
 
 type OptionType = {
     value: string;
@@ -21,13 +23,7 @@ type Filter = {
     bookmarked: boolean;
 };
 
-const categoryOptions: OptionType[] = [
-    { value: "Web", label: "웹" },
-    { value: "Crypto", label: "암호" },
-    { value: "Forensic", label: "포렌식" },
-    { value: "BruteForce", label: "브루트포스" },
-    { value: "SourceLeak", label: "소스리크" },
-];
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const levelOptions: OptionType[] = [
     { value: "EASY", label: "쉬움" },
@@ -54,10 +50,20 @@ const selectCommonProps = {
 };
 
 function FilterBar({ onFilterChange }: { onFilterChange: (filters: Filter) => void }) {
+    const [categoryOptions, setCategoryOptions] = useState<OptionType[]>([]);
     const [selectedCategories, setSelectedCategories] = useState<OptionType[]>([]);
     const [selectedLevels, setSelectedLevels] = useState<OptionType[]>([]);
     const [selectedStatus, setSelectedStatus] = useState<OptionType[]>([]);
     const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/wargames/categories`, { withCredentials: true })
+            .then((res) => {
+                const cats: { name: string }[] = res.data.result.data || [];
+                setCategoryOptions(cats.map((c) => ({ value: c.name, label: getCategoryLabel(c.name) })));
+            })
+            .catch((err) => console.error("카테고리 목록 불러오기 실패:", err));
+    }, []);
 
     useEffect(() => {
         onFilterChange({

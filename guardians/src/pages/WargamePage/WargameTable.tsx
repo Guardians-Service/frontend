@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getCategoryLabel } from "./categoryLabels";
 
 type WargameRow = {
     id: number;
@@ -11,14 +12,6 @@ type WargameRow = {
     creatorId: number | null;
     creatorUsername: string | null;
     creatorProfileImageUrl: string | null;
-};
-
-const categoryMap: Record<string, string> = {
-    Web: "웹",
-    Crypto: "암호",
-    Forensic: "포렌식",
-    BruteForce: "브루트포스",
-    SourceLeak: "소스리크",
 };
 
 function WargameTable({ data }: { data: WargameRow[] }) {
@@ -98,7 +91,7 @@ function WargameTable({ data }: { data: WargameRow[] }) {
                                 </div>
                             )}
                         </td>
-                        <td style={tdStyle}>{categoryMap[row.categoryName] || row.categoryName}</td>
+                        <td style={tdStyle}>{getCategoryLabel(row.categoryName)}</td>
                         <td style={tdStyle}>
                             {row.difficulty === "EASY"
                                 ? "쉬움"
