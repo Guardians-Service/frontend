@@ -8,6 +8,9 @@ type WargameRow = {
     difficulty: string;
     solved: boolean;
     score: number;
+    creatorId: number | null;
+    creatorUsername: string | null;
+    creatorProfileImageUrl: string | null;
 };
 
 const categoryMap: Record<string, string> = {
@@ -68,7 +71,33 @@ function WargameTable({ data }: { data: WargameRow[] }) {
                         <td style={{ ...tdStyle, color: "#0c8", fontWeight: 600 }}>
                             {row.solved ? "해결" : ""}
                         </td>
-                        <td style={{ ...tdStyle, textAlign: "left" }}>{row.title}</td>
+                        <td style={{ ...tdStyle, textAlign: "left" }}>
+                            <div>{row.title}</div>
+                            {row.creatorId && (
+                                <div
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        navigate(`/wargame/creator/${row.creatorId}`);
+                                    }}
+                                    style={{
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: "0.25rem",
+                                        marginTop: "0.25rem",
+                                        fontSize: "0.8rem",
+                                        color: "#888",
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    <img
+                                        src={row.creatorProfileImageUrl || "/basic_profile.png"}
+                                        alt={`${row.creatorUsername}의 프로필`}
+                                        style={{ width: "14px", height: "14px", borderRadius: "50%", objectFit: "cover" }}
+                                    />
+                                    <span>{row.creatorUsername}</span>
+                                </div>
+                            )}
+                        </td>
                         <td style={tdStyle}>{categoryMap[row.categoryName] || row.categoryName}</td>
                         <td style={tdStyle}>
                             {row.difficulty === "EASY"

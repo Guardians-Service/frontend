@@ -26,6 +26,9 @@ type Wargame = {
     solved: boolean;
     bookmarked: boolean;
     liked: boolean;
+    creatorId: number | null;
+    creatorUsername: string | null;
+    creatorProfileImageUrl: string | null;
 };
 
 type QuestionWithAnswers = {
@@ -504,6 +507,26 @@ function WargameDetailPage() {
                             </div>
                             <div className={styles.meta}>
                                 <span>🕒 {wargame.createdAt.split("T")[0]}</span>
+                                {wargame.creatorId && (
+                                    <span style={{marginLeft: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.35rem"}}>
+                                        제작자:{" "}
+                                        <a
+                                            href={`/wargame/creator/${wargame.creatorId}`}
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                navigate(`/wargame/creator/${wargame.creatorId}`);
+                                            }}
+                                            style={{display: "inline-flex", alignItems: "center", gap: "0.35rem", color: "#495057", textDecoration: "none"}}
+                                        >
+                                            <img
+                                                src={wargame.creatorProfileImageUrl || "/basic_profile.png"}
+                                                alt={`${wargame.creatorUsername}의 프로필`}
+                                                style={{width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover"}}
+                                            />
+                                            <span style={{fontWeight: 600}}>{wargame.creatorUsername}</span>
+                                        </a>
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>

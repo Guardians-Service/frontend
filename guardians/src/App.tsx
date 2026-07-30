@@ -11,6 +11,7 @@ import AdminPrivateRoute from "./components/AdminPrivateRoute"; // AdminPrivateR
 import WargamePage from "./pages/WargamePage/WargamePage";
 import FindPassword from "./pages/LoginPage/FindPassword.tsx";
 import WargameDetailPage from "./pages/WargamePage/WargameDetailPage.tsx";
+import WargameCreatorPage from "./pages/WargamePage/WargameCreatorPage.tsx";
 import JobPage from "./pages/JobPage/JobPage";
 import JobDetailPage from "./pages/JobPage/JobDetailPage";
 
@@ -142,6 +143,7 @@ function App() {
                     <Route path="/ranking" element={<RankingPage />} />
                     <Route path="/wargame" element={<WargamePage />} />
                     <Route path="/wargame/:id" element={<WargameDetailPage />} />
+                    <Route path="/wargame/creator/:creatorId" element={<WargameCreatorPage />} />
                     <Route path="/job" element={<JobPage />} />
                     <Route path="/job/:id" element={<JobDetailPage />} />
 

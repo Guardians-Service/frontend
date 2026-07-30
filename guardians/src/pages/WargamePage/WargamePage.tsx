@@ -18,6 +18,9 @@ interface Challenge {
     bookmarked: boolean;
     likeCount: number;
     score: number;
+    creatorId: number | null;
+    creatorUsername: string | null;
+    creatorProfileImageUrl: string | null;
 }
 
 // --- 상수 정의 ---
