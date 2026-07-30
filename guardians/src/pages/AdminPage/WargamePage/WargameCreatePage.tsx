@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import styles from "./WargameCreatePage.module.css"
 import Select from "react-select";
+
+type Category = {
+    id: number;
+    name: string;
+    description: string;
+};
 
 const WargameCreatePage = () => {
     const navigate = useNavigate();
@@ -15,15 +21,17 @@ const WargameCreatePage = () => {
         dockerImageUrl: "",
         fileUrl: "",
         flag: "",
+        creatorId: "",
     });
+    const [categories, setCategories] = useState<Category[]>([]);
 
-    const categoryOptions = [
-        { value: 1, label: "웹" },
-        { value: 2, label: "암호" },
-        { value: 3, label: "포렌식" },
-        { value: 4, label: "브루트포스" },
-        { value: 5, label: "소스리스" },
-    ];
+    useEffect(() => {
+        axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/wargames/categories`, { withCredentials: true })
+            .then((res) => setCategories(res.data.result.data || []))
+            .catch((err) => console.error("카테고리 목록 불러오기 실패:", err));
+    }, []);
+
+    const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }));
 
     const difficultyOptions = [
         { value: "EASY", label: "EASY" },
@@ -49,8 +57,11 @@ const WargameCreatePage = () => {
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         try {
-            // ✨ API 호출 부분은 이미 정확하게 구현되어 있습니다. ✨
-            await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/wargames/admin`, wargameData, {
+            const payload = {
+                ...wargameData,
+                creatorId: wargameData.creatorId ? Number(wargameData.creatorId) : null,
+            };
+            await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/wargames/admin`, payload, {
                 withCredentials: true,
             });
             alert("워게임 등록 완료!");
@@ -135,6 +146,14 @@ const WargameCreatePage = () => {
                         onChange={handleChange}
                         className={styles.titleInput}
                         required
+                    />
+                    <input
+                        type="number"
+                        name="creatorId"
+                        placeholder="출제자 유저 ID (선택)"
+                        value={wargameData.creatorId}
+                        onChange={handleChange}
+                        className={styles.titleInput}
                     />
                     <button type="submit" className={styles.submitBtn}>
                         등록하기
